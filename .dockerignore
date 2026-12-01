@@ -1,0 +1,7 @@
+.git
+.venv
+**/__pycache__
+**/*.pyc
+tvet-explorer/node_modules
+tvet-explorer/dist
+

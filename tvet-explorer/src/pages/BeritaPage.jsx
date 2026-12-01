@@ -2,10 +2,11 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
-import { newsData } from "../data/newsData";
+import { usePublishedNews } from "../data/usePublishedNews";
 import "./BeritaPage.css";
 
 function BeritaPage() {
+    const newsData = usePublishedNews();
     const [search, setSearch] = useState("");
     const [activeCategory, setActiveCategory] = useState("Semua");
 
@@ -40,7 +41,7 @@ function BeritaPage() {
                 if (!b.date) return -1;
                 return new Date(b.date) - new Date(a.date);
             });
-    }, [search, activeCategory]);
+    }, [newsData, search, activeCategory]);
 
     const featuredNews = newsData.find((news) => news.featured);
 

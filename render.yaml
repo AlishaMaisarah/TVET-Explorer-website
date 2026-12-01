@@ -1,0 +1,8 @@
+services:
+  - type: web
+    name: tvet-explorer
+    runtime: docker
+    plan: free
+    envVars:
+      - key: ADMIN_PIN
+        value: "1234"

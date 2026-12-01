@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
-import { newsData } from '../data/newsData';
+import { usePublishedNews } from '../data/usePublishedNews';
 import { fieldsData } from '../data/fieldsData';
 import { coursesData } from '../data/coursesData';
 import './HomePage.css';
@@ -25,6 +25,8 @@ function formatCourseLevels(levels) {
 }
 
 export default function HomePage() {
+  const newsData = usePublishedNews();
+
   // Editorial news selection: featured article on the left, 2 newest non-duplicate articles on the right
   const sortedNews = [...(newsData || [])].sort((a, b) => {
     if (!a.date && !b.date) return 0;

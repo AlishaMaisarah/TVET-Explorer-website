@@ -30,7 +30,7 @@ logging.basicConfig(
 )
 logger = logging.getLogger("tvet-scraper")
 
-DATA_DIR = SCRIPT_DIR / "data"
+DATA_DIR = Path(os.environ.get("TVET_DATA_DIR", str(SCRIPT_DIR / "data")))
 PENDING_FILE = DATA_DIR / "pendingNews.json"
 PUBLISHED_FILE = DATA_DIR / "publishedNews.json"
 REJECTED_FILE = DATA_DIR / "rejectedNews.json"

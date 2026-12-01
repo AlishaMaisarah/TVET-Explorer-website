@@ -1,25 +1,34 @@
 """
-TVET News Review Dashboard Server.
-Zero-dependency, standalone local dashboard for reviewing, editing, approving,
-and rejecting scraped TVET articles.
+TVET Explorer Unified Web & News Review Dashboard Server.
+Serves both the built React frontend (tvet-explorer/dist) and the
+PIN-protected News Review Dashboard at /admin.
 
-Runs on http://localhost:5000 (or specified port).
-Automatically syncs approved articles to TVET Explorer's React frontend.
+Runs on http://localhost:5000 (or PORT env var on Render).
 """
 
 import sys
 import os
 import json
+import hmac
+import hashlib
+import secrets
+import shutil
+import time
+import mimetypes
 import urllib.parse
-from http.server import HTTPServer, BaseHTTPRequestHandler
+from http.cookies import SimpleCookie
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 
 # Paths
 REVIEW_DIR = Path(__file__).resolve().parent
 SCRAPER_DIR = REVIEW_DIR.parent
-DATA_DIR = SCRAPER_DIR / "data"
-REACT_DATA_DIR = SCRAPER_DIR.parent / "tvet-explorer" / "src" / "data"
-REACT_PUBLIC_DIR = SCRAPER_DIR.parent / "tvet-explorer" / "public"
+DEFAULT_DATA_DIR = SCRAPER_DIR / "data"
+DATA_DIR = Path(os.environ.get("TVET_DATA_DIR", str(DEFAULT_DATA_DIR)))
+REACT_DIR = SCRAPER_DIR.parent / "tvet-explorer"
+REACT_DIST_DIR = REACT_DIR / "dist"
+REACT_DATA_DIR = REACT_DIR / "src" / "data"
+REACT_PUBLIC_DIR = REACT_DIR / "public"
 
 PENDING_FILE = DATA_DIR / "pendingNews.json"
 PUBLISHED_FILE = DATA_DIR / "publishedNews.json"
@@ -30,12 +39,84 @@ REACT_NEWS_DATA_JS = REACT_DATA_DIR / "newsData.js"
 
 TEMPLATE_FILE = REVIEW_DIR / "templates" / "index.html"
 
+# Admin PIN & session configuration
+ADMIN_PIN = os.environ.get("ADMIN_PIN", "1234")
+SESSION_SECRET = os.environ.get("SESSION_SECRET") or secrets.token_hex(32)
+SESSION_COOKIE_NAME = "tvet_admin_session"
+SESSION_TTL_SECONDS = 12 * 60 * 60  # 12 hours
+
+MIME_MAP = {
+    ".html": "text/html; charset=utf-8",
+    ".js": "application/javascript; charset=utf-8",
+    ".mjs": "application/javascript; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".json": "application/json; charset=utf-8",
+    ".svg": "image/svg+xml",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
+    ".webp": "image/webp",
+    ".gif": "image/gif",
+    ".ico": "image/x-icon",
+    ".woff": "font/woff",
+    ".woff2": "font/woff2",
+    ".txt": "text/plain; charset=utf-8",
+}
+
 # Add scraper dir to path for on-demand scraping
 sys.path.insert(0, str(SCRAPER_DIR))
 try:
     from scraper import run_scraper
 except ImportError:
     run_scraper = None
+
+
+def seed_data_dir():
+    """Ensure DATA_DIR exists and seed initial JSON files when using external storage."""
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    if DATA_DIR.resolve() != DEFAULT_DATA_DIR.resolve():
+        for filename in ("pendingNews.json", "publishedNews.json", "rejectedNews.json"):
+            src = DEFAULT_DATA_DIR / filename
+            dst = DATA_DIR / filename
+            if not dst.exists() and src.exists():
+                shutil.copy2(src, dst)
+
+
+def create_session_token() -> str:
+    expires = int(time.time()) + SESSION_TTL_SECONDS
+    payload = str(expires)
+    sig = hmac.new(SESSION_SECRET.encode("utf-8"), payload.encode("utf-8"), hashlib.sha256).hexdigest()
+    return f"{payload}.{sig}"
+
+
+def verify_session_token(token: str) -> bool:
+    if not token or "." not in token:
+        return False
+    try:
+        payload, sig = token.split(".", 1)
+        expires = int(payload)
+        if expires < int(time.time()):
+            return False
+        expected_sig = hmac.new(
+            SESSION_SECRET.encode("utf-8"),
+            payload.encode("utf-8"),
+            hashlib.sha256,
+        ).hexdigest()
+        return hmac.compare_digest(sig, expected_sig)
+    except Exception:
+        return False
+
+
+def safe_resolve_under(base_dir: Path, rel_path: str) -> Path | None:
+    """Safely resolve a relative request path strictly inside base_dir."""
+    try:
+        base_resolved = base_dir.resolve()
+        candidate = (base_resolved / rel_path.lstrip("/")).resolve()
+        if candidate == base_resolved or candidate.is_relative_to(base_resolved):
+            return candidate
+    except Exception:
+        pass
+    return None
 
 
 def load_json(filepath: Path) -> list[dict]:
@@ -87,16 +168,55 @@ export const newsData = {json.dumps(published, ensure_ascii=False, indent=2)};
 
 
 class DashboardHandler(BaseHTTPRequestHandler):
-    def send_json(self, status_code: int, data: dict | list):
+    def send_json(self, status_code: int, data: dict | list, extra_headers: dict | None = None, cache_control: str = "no-store"):
         body = json.dumps(data, ensure_ascii=False).encode("utf-8")
         self.send_response(status_code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", cache_control)
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        if extra_headers:
+            for k, v in extra_headers.items():
+                self.send_header(k, v)
         self.end_headers()
         self.wfile.write(body)
+
+    def send_file(self, file_path: Path, cache_control: str = "public, max-age=3600"):
+        ext = file_path.suffix.lower()
+        content_type = MIME_MAP.get(ext) or mimetypes.guess_type(str(file_path))[0] or "application/octet-stream"
+        try:
+            with open(file_path, "rb") as f:
+                data = f.read()
+            self.send_response(200)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", cache_control)
+            self.end_headers()
+            self.wfile.write(data)
+        except Exception as e:
+            self.send_error(500, f"Error reading file: {e}")
+
+    def is_admin_authenticated(self) -> bool:
+        cookie_header = self.headers.get("Cookie", "")
+        if not cookie_header:
+            return False
+        try:
+            cookie = SimpleCookie()
+            cookie.load(cookie_header)
+            morsel = cookie.get(SESSION_COOKIE_NAME)
+            if not morsel:
+                return False
+            return verify_session_token(morsel.value)
+        except Exception:
+            return False
+
+    def require_admin(self) -> bool:
+        if not self.is_admin_authenticated():
+            self.send_json(401, {"success": False, "error": "Pengesahan PIN diperlukan"})
+            return False
+        return True
 
     def do_OPTIONS(self):
         self.send_response(204)
@@ -110,52 +230,28 @@ class DashboardHandler(BaseHTTPRequestHandler):
         path = parsed.path
         query = urllib.parse.parse_qs(parsed.query)
 
-        if path == "/" or path == "/index.html":
+        # Admin Review Dashboard (hidden route, no links from public website)
+        if path in ("/admin", "/admin/"):
             if not TEMPLATE_FILE.exists():
                 self.send_error(404, "Dashboard template not found")
                 return
-            with open(TEMPLATE_FILE, "r", encoding="utf-8") as f:
-                content = f.read().encode("utf-8")
-            self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(content)))
-            self.end_headers()
-            self.wfile.write(content)
+            self.send_file(TEMPLATE_FILE, cache_control="no-store")
             return
 
-        # Serve static images from React public folder
-        if path.startswith("/images/"):
-            rel_path = path.lstrip("/")
-            file_path = REACT_PUBLIC_DIR / rel_path
-            if file_path.exists() and file_path.is_file():
-                ext = file_path.suffix.lower()
-                mime_map = {
-                    ".svg": "image/svg+xml",
-                    ".jpg": "image/jpeg",
-                    ".jpeg": "image/jpeg",
-                    ".png": "image/png",
-                    ".webp": "image/webp",
-                    ".gif": "image/gif",
-                }
-                content_type = mime_map.get(ext, "application/octet-stream")
-                try:
-                    with open(file_path, "rb") as f:
-                        data = f.read()
-                    self.send_response(200)
-                    self.send_header("Content-Type", content_type)
-                    self.send_header("Content-Length", str(len(data)))
-                    self.send_header("Cache-Control", "public, max-age=3600")
-                    self.end_headers()
-                    self.wfile.write(data)
-                    return
-                except Exception as e:
-                    self.send_error(500, f"Error reading file: {e}")
-                    return
-            else:
-                self.send_error(404, "Image not found")
-                return
+        # Public API: published articles for React website
+        if path == "/api/published-news":
+            published = load_json(PUBLISHED_FILE)
+            self.send_json(200, {"articles": published})
+            return
+
+        # Admin session check
+        if path == "/api/admin/session":
+            self.send_json(200, {"authenticated": self.is_admin_authenticated()})
+            return
 
         if path == "/api/stats":
+            if not self.require_admin():
+                return
             pending = load_json(PENDING_FILE)
             published = load_json(PUBLISHED_FILE)
             rejected = load_json(REJECTED_FILE)
@@ -167,6 +263,8 @@ class DashboardHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/articles":
+            if not self.require_admin():
+                return
             tab = query.get("tab", ["pending"])[0]
             search = query.get("search", [""])[0].lower().strip()
             publisher = query.get("publisher", [""])[0].strip()
@@ -219,8 +317,44 @@ class DashboardHandler(BaseHTTPRequestHandler):
 
         if path.startswith("/api/"):
             self.send_json(404, {"success": False, "error": f"Endpoint not found: {path}"})
-        else:
-            self.send_error(404, "Endpoint not found")
+            return
+
+        # Serve static images from built dist or React public folder
+        if path.startswith("/images/"):
+            rel_path = urllib.parse.unquote(path.lstrip("/"))
+            for base_dir in (REACT_DIST_DIR, REACT_PUBLIC_DIR):
+                file_path = safe_resolve_under(base_dir, rel_path)
+                if file_path and file_path.exists() and file_path.is_file():
+                    self.send_file(file_path)
+                    return
+            self.send_error(404, "Image not found")
+            return
+
+        # Serve built React frontend assets and SPA routes
+        rel_path = urllib.parse.unquote(path.lstrip("/"))
+        if rel_path:
+            asset_path = safe_resolve_under(REACT_DIST_DIR, rel_path)
+            if asset_path and asset_path.exists() and asset_path.is_file():
+                cache = "public, max-age=31536000, immutable" if rel_path.startswith("assets/") else "public, max-age=3600"
+                self.send_file(asset_path, cache_control=cache)
+                return
+
+        dist_index = REACT_DIST_DIR / "index.html"
+        if dist_index.exists():
+            self.send_file(dist_index, cache_control="no-cache")
+            return
+
+        # Helpful fallback if Vite build hasn't been generated yet
+        msg = (
+            "<h1>TVET Explorer Frontend Build Not Found</h1>"
+            "<p>Run <code>cd tvet-explorer &amp;&amp; npm run build</code> to generate <code>tvet-explorer/dist</code>, "
+            "or open the admin dashboard at <a href='/admin'>/admin</a>.</p>"
+        ).encode("utf-8")
+        self.send_response(503)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(msg)))
+        self.end_headers()
+        self.wfile.write(msg)
 
     def do_POST(self):
         try:
@@ -235,6 +369,40 @@ class DashboardHandler(BaseHTTPRequestHandler):
                     payload = {}
             except Exception:
                 payload = {}
+
+            if path == "/api/admin/login":
+                submitted_pin = str(payload.get("pin", "")).strip()
+                expected_pin = os.environ.get("ADMIN_PIN", ADMIN_PIN)
+                if not submitted_pin or not hmac.compare_digest(submitted_pin, expected_pin):
+                    self.send_json(401, {"success": False, "error": "PIN tidak sah. Sila cuba lagi."})
+                    return
+
+                token = create_session_token()
+                is_https = self.headers.get("X-Forwarded-Proto", "").lower() == "https"
+                secure_attr = "; Secure" if is_https else ""
+                cookie_val = (
+                    f"{SESSION_COOKIE_NAME}={token}; Path=/; HttpOnly; "
+                    f"SameSite=Lax; Max-Age={SESSION_TTL_SECONDS}{secure_attr}"
+                )
+                self.send_json(200, {"success": True}, extra_headers={"Set-Cookie": cookie_val})
+                return
+
+            if path == "/api/admin/logout":
+                is_https = self.headers.get("X-Forwarded-Proto", "").lower() == "https"
+                secure_attr = "; Secure" if is_https else ""
+                cookie_val = (
+                    f"{SESSION_COOKIE_NAME}=; Path=/; HttpOnly; "
+                    f"SameSite=Lax; Max-Age=0{secure_attr}"
+                )
+                self.send_json(200, {"success": True}, extra_headers={"Set-Cookie": cookie_val})
+                return
+
+            if not path.startswith("/api/"):
+                self.send_error(404, "Endpoint not found")
+                return
+
+            if not self.require_admin():
+                return
 
             if path == "/api/approve":
                 art_id = payload.get("id")
@@ -430,23 +598,31 @@ class DashboardHandler(BaseHTTPRequestHandler):
 
 
 def start_server(port: int = 5000):
-    server_address = ("127.0.0.1", port)
-    httpd = HTTPServer(server_address, DashboardHandler)
+    seed_data_dir()
+    is_cloud = bool(os.environ.get("RENDER") or os.environ.get("PORT"))
+    host = os.environ.get("HOST") or ("0.0.0.0" if is_cloud else "127.0.0.1")
+    server_address = (host, port)
+
+    class ReusableServer(ThreadingHTTPServer):
+        allow_reuse_address = is_cloud
+
+    httpd = ReusableServer(server_address, DashboardHandler)
     print("\n" + "=" * 65)
-    print(" TVET EXPLORER — NEWS REVIEW DASHBOARD")
+    print(" TVET EXPLORER — UNIFIED WEBSITE & ADMIN DASHBOARD")
     print("=" * 65)
-    print(f"[*] Dashboard URL : http://localhost:{port}")
-    print("[*] Status        : Ready for manual review and approval")
-    print("[*] Press Ctrl+C to stop the dashboard server.")
+    print(f"[*] Public Website : http://localhost:{port}/")
+    print(f"[*] Admin Dashboard: http://localhost:{port}/admin")
+    print(f"[*] Data Directory : {DATA_DIR}")
+    print("[*] Press Ctrl+C to stop the server.")
     print("=" * 65 + "\n")
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
-        print("\n[*] Dashboard server stopped.")
+        print("\n[*] Server stopped.")
 
 
 if __name__ == "__main__":
-    port = 5000
+    port = int(os.environ.get("PORT", "5000"))
     if len(sys.argv) > 1:
         try:
             port = int(sys.argv[1])

@@ -36,11 +36,14 @@ import review
 class MockDashboardHandler(review.DashboardHandler):
     """Subclass of DashboardHandler that avoids physical socket binding."""
 
-    def __init__(self, path: str, method: str = "GET", payload: dict = None):
+    def __init__(self, path: str, method: str = "GET", payload: dict = None, cookie: str = None):
         self.path = path
         self.command = method
         self.headers = {}
         self.wfile = io.BytesIO()
+
+        if cookie:
+            self.headers["Cookie"] = cookie
 
         if payload is not None:
             body_bytes = json.dumps(payload).encode("utf-8")
@@ -164,11 +167,49 @@ def run_tests():
     review.REACT_PUBLISHED_JSON = test_react_pub_file
     review.REACT_NEWS_DATA_JS = test_react_js_file
 
-    def call_api(path, method="GET", payload=None):
-        handler = MockDashboardHandler(path, method=method, payload=payload)
-        return handler.execute()
+    session_cookie = {"value": None}
+
+    def call_api(path, method="GET", payload=None, use_auth=True):
+        cookie = session_cookie["value"] if use_auth else None
+        handler = MockDashboardHandler(path, method=method, payload=payload, cookie=cookie)
+        status, parsed = handler.execute()
+        if "Set-Cookie" in handler.response_headers:
+            raw_cookie = handler.response_headers["Set-Cookie"].split(";", 1)[0]
+            if raw_cookie.endswith("="):
+                session_cookie["value"] = None
+            else:
+                session_cookie["value"] = raw_cookie
+        return status, parsed
 
     try:
+        # TEST 0: Public Website SPA, Public API, /admin HTML, and PIN Auth Protection
+        print("[TEST 0] Testing Public Website, Public News API & Admin PIN Protection...")
+        status, data = call_api("/", use_auth=False)
+        assert status == 200, f"Expected 200 on /, got {status}"
+        assert "root" in data.get("raw", ""), "Expected React root HTML on /"
+
+        status, data = call_api("/berita", use_auth=False)
+        assert status == 200, f"Expected 200 on SPA route /berita, got {status}"
+
+        status, data = call_api("/api/published-news", use_auth=False)
+        assert status == 200, f"Expected 200 on public news, got {status}"
+        assert len(data.get("articles", [])) == 1
+
+        status, data = call_api("/admin", use_auth=False)
+        assert status == 200, f"Expected 200 on /admin, got {status}"
+        assert "Masukkan PIN Admin" in data.get("raw", "")
+
+        status, data = call_api("/api/articles?tab=pending", use_auth=False)
+        assert status == 401, f"Expected 401 without PIN, got {status}"
+
+        status, data = call_api("/api/admin/login", method="POST", payload={"pin": "0000"}, use_auth=False)
+        assert status == 401, f"Expected 401 for wrong PIN, got {status}"
+
+        status, data = call_api("/api/admin/login", method="POST", payload={"pin": "1234"}, use_auth=False)
+        assert status == 200 and data.get("success") is True, f"Expected 200 on valid PIN, got {status}: {data}"
+        assert session_cookie["value"], "Expected session cookie after PIN login"
+        print("  -> PASSED: Public SPA, public API, /admin route & PIN 1234 auth verified.")
+
         # TEST 1: Load pending articles (GET /api/articles?tab=pending)
         print("[TEST 1] Loading Pending Articles (GET /api/articles?tab=pending)...")
         status, data = call_api("/api/articles?tab=pending")

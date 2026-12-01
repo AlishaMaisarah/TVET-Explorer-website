@@ -116,6 +116,110 @@
       transform: translateY(-1px);
     }
 
+    .btn-logout {
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+
+    .btn-logout:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    /* PIN LOCK OVERLAY */
+    .pin-overlay {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(145deg, #0d172a 0%, var(--navy) 65%, var(--navy-mid) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 3000;
+    }
+
+    .pin-overlay.hidden {
+      display: none;
+    }
+
+    .pin-card {
+      width: 100%;
+      max-width: 400px;
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 34px 30px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+      text-align: center;
+    }
+
+    .pin-badge {
+      display: inline-block;
+      background: var(--yellow);
+      color: var(--navy);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    .pin-card h2 {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--navy);
+      margin-bottom: 6px;
+    }
+
+    .pin-card p {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.5;
+      margin-bottom: 22px;
+    }
+
+    .pin-input {
+      width: 100%;
+      padding: 13px 16px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 6px;
+      text-align: center;
+      color: var(--navy);
+      outline: none;
+      margin-bottom: 12px;
+    }
+
+    .pin-input:focus {
+      border-color: var(--navy);
+    }
+
+    .pin-error {
+      color: var(--red-dark);
+      font-size: 12.5px;
+      font-weight: 600;
+      min-height: 18px;
+      margin-bottom: 14px;
+    }
+
+    .pin-submit-btn {
+      width: 100%;
+      justify-content: center;
+      padding: 12px 18px;
+      font-size: 14px;
+      background: var(--navy);
+      color: #ffffff;
+    }
+
+    .pin-submit-btn:hover {
+      background: var(--navy-mid);
+    }
+
     .btn-approve {
       background: var(--green);
       color: white;
@@ -670,6 +774,27 @@
 
 <body>
 
+  <!-- ADMIN PIN LOCK OVERLAY -->
+  <div class="pin-overlay" id="pinOverlay">
+    <form class="pin-card" onsubmit="submitPin(event)">
+      <span class="pin-badge">TVET EXPLORER • ADMIN</span>
+      <h2>Masukkan PIN Admin</h2>
+      <p>Akses terhad kepada pentadbir untuk mengurus, menyunting dan meluluskan berita.</p>
+      <input
+        type="password"
+        inputmode="numeric"
+        autocomplete="current-password"
+        id="pinInput"
+        class="pin-input"
+        placeholder="••••"
+        maxlength="20"
+        required
+      >
+      <div class="pin-error" id="pinError"></div>
+      <button type="submit" class="btn pin-submit-btn" id="pinSubmitBtn">Buka Dashboard →</button>
+    </form>
+  </div>
+
   <!-- HEADER -->
   <header class="dashboard-header">
     <div class="brand-group">
@@ -682,6 +807,9 @@
     <div class="header-actions">
       <button class="btn btn-scraper" id="btnRunScraper" onclick="triggerScraper()">
         <span>⚡</span> Run Scraper Now
+      </button>
+      <button class="btn btn-logout" onclick="logoutAdmin()">
+        <span>🔒</span> Log Keluar
       </button>
     </div>
   </header>
@@ -828,6 +956,7 @@
     async function fetchStats() {
       try {
         const res = await fetch('/api/stats');
+        if (handleUnauthorized(res)) return;
         const data = await res.json();
         document.getElementById('statPending').textContent = data.pending;
         document.getElementById('statPublished').textContent = data.published;
@@ -884,6 +1013,7 @@
 
       try {
         const res = await fetch(url);
+        if (handleUnauthorized(res)) return;
         const data = await res.json();
         currentArticles = data.articles || [];
 
@@ -1017,6 +1147,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ id, edits: edits || {}, featured: Boolean(featured) })
         });
+        if (handleUnauthorized(res)) return;
         const data = await res.json().catch(() => ({ success: false, error: `HTTP ${res.status}: ${res.statusText}` }));
         if (res.ok && data.success) {
           showToast('Article has been successfully approved and published to the website!');
@@ -1039,6 +1170,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ id, reason })
         });
+        if (handleUnauthorized(res)) return;
         const data = await res.json().catch(() => ({ success: false, error: `HTTP ${res.status}: ${res.statusText}` }));
         if (res.ok && data.success) {
           showToast('Article has been rejected and moved to the Rejected list.');
@@ -1058,6 +1190,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ id })
         });
+        if (handleUnauthorized(res)) return;
         const data = await res.json().catch(() => ({ success: false, error: `HTTP ${res.status}: ${res.statusText}` }));
         if (res.ok && data.success) {
           showToast('Article has been set as Featured Article!');
@@ -1077,6 +1210,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ id })
         });
+        if (handleUnauthorized(res)) return;
         const data = await res.json().catch(() => ({ success: false, error: `HTTP ${res.status}: ${res.statusText}` }));
         if (res.ok && data.success) {
           showToast('Article has been moved back to the Pending list.');
@@ -1100,6 +1234,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ include_samples: true })
         });
+        if (handleUnauthorized(res)) return;
         const data = await res.json().catch(() => ({ success: false, error: `HTTP ${res.status}: ${res.statusText}` }));
         if (res.ok && data.success) {
           const r = data.report || {};
@@ -1157,6 +1292,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ id, tab: currentTab, edits })
         });
+        if (handleUnauthorized(res)) return;
         const data = await res.json().catch(() => ({ success: false, error: `HTTP ${res.status}: ${res.statusText}` }));
         if (res.ok && data.success) {
           if (featured && currentTab === 'published') {
@@ -1180,9 +1316,85 @@
       setTimeout(() => { toast.classList.remove('show'); }, 3500);
     }
 
+    function showPinGate(msg = '') {
+      document.getElementById('pinError').textContent = msg;
+      document.getElementById('pinInput').value = '';
+      document.getElementById('pinOverlay').classList.remove('hidden');
+      setTimeout(() => document.getElementById('pinInput').focus(), 50);
+    }
+
+    function hidePinGate() {
+      document.getElementById('pinError').textContent = '';
+      document.getElementById('pinOverlay').classList.add('hidden');
+    }
+
+    function handleUnauthorized(res) {
+      if (res && res.status === 401) {
+        showPinGate('Sesi tamat. Sila masukkan PIN semula.');
+        return true;
+      }
+      return false;
+    }
+
+    async function checkSession() {
+      try {
+        const res = await fetch('/api/admin/session', { cache: 'no-store' });
+        const data = await res.json();
+        if (data && data.authenticated) {
+          hidePinGate();
+          loadArticles();
+          fetchStats();
+        } else {
+          showPinGate();
+        }
+      } catch (e) {
+        showPinGate();
+      }
+    }
+
+    async function submitPin(e) {
+      e.preventDefault();
+      const pin = document.getElementById('pinInput').value.trim();
+      const btn = document.getElementById('pinSubmitBtn');
+      const errEl = document.getElementById('pinError');
+      errEl.textContent = '';
+      btn.disabled = true;
+      btn.textContent = 'Mengesahkan...';
+
+      try {
+        const res = await fetch('/api/admin/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pin })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.success) {
+          hidePinGate();
+          loadArticles();
+          fetchStats();
+        } else {
+          errEl.textContent = data.error || 'PIN tidak sah. Sila cuba lagi.';
+          document.getElementById('pinInput').select();
+        }
+      } catch (err) {
+        errEl.textContent = 'Ralat sambungan: ' + err.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Buka Dashboard →';
+      }
+    }
+
+    async function logoutAdmin() {
+      try {
+        await fetch('/api/admin/logout', { method: 'POST' });
+      } catch (e) {
+        // Ignore network errors on logout
+      }
+      showPinGate();
+    }
+
     // Init
-    loadArticles();
-    fetchStats();
+    checkSession();
   </script>
 </body>
 
