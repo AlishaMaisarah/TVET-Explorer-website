@@ -88,13 +88,13 @@ export default function LaluanPage() {
             ))}
           </div>
 
-          <div className="laluan-info-panel">
+          {/*<div className="laluan-info-panel">
             <span className="info-icon">!</span>
             <div>
               <strong>Maklumat Tempoh Latihan</strong>
               <p>{jpkPathway.note}</p>
             </div>
-          </div>
+          </div>*/}
         </section>
 
         {/* SECTION B: KPM  →  SVM ► DVM side by side */}
@@ -137,13 +137,13 @@ export default function LaluanPage() {
             ))}
           </div>
 
-          <div className="laluan-info-panel">
+          {/*<div className="laluan-info-panel">
             <span className="info-icon">i</span>
             <div>
               <strong>Laluan Alternatif &amp; Peringatan</strong>
               <p>{kpmPathway.note}</p>
             </div>
-          </div>
+          </div>*/}
         </section>
 
         {/* SECTION C: MQF */}
@@ -209,10 +209,10 @@ export default function LaluanPage() {
               </span>
             </div>
 
-            <div className="degree-warning">
+            {/*<div className="degree-warning">
               <strong>⚠ Penting (Tidak Automatik):</strong>
               <p>{mqfPathway.degreeRoutes.warning}</p>
-            </div>
+            </div>*/}
           </div>
 
           {/* POSTGRADUATE */}
