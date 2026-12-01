@@ -976,38 +976,97 @@
   }
 
   .section-editorial-news {
-    padding: 24px 0 44px 0;
+    padding: 20px 0 40px 0;
   }
 
   .news-ticker-bar {
     flex-direction: column;
     align-items: flex-start;
     gap: 6px;
+    margin-bottom: 20px;
   }
 
   .news-ticker-divider {
     display: none;
   }
 
-  /* Collapse Editorial Grid to 1 Column */
+  .news-ticker-sub {
+    white-space: normal;
+    font-size: 12.5px;
+    line-height: 1.45;
+  }
+
+  /* Collapse Editorial Grid to 1 Column (Harian Metro mobile style) */
   .editorial-grid {
     grid-template-columns: 1fr;
-    gap: 36px;
+    gap: 24px;
+  }
+
+  .featured-card {
+    gap: 14px;
+  }
+
+  .featured-card__desc {
+    font-size: 14px;
+    line-height: 1.55;
   }
 
   .editorial-sidebar {
     border-left: none;
     border-top: 1px solid var(--border);
     padding-left: 0;
-    padding-top: 28px;
+    padding-top: 20px;
+  }
+
+  .sidebar-stack {
+    gap: 16px;
   }
 
   .side-card {
     flex-direction: row;
+    align-items: flex-start;
+    gap: 14px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
   }
 
   .side-card__media {
-    width: 110px;
+    width: 112px;
+    flex-shrink: 0;
+  }
+
+  .side-frame {
+    aspect-ratio: 16 / 10;
+    border-radius: 6px;
+  }
+
+  .side-card__content {
+    gap: 5px;
+    min-width: 0;
+  }
+
+  .side-meta {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .side-card__title {
+    font-size: 14px;
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .side-card__link {
+    margin-top: 2px;
+    font-size: 11.5px;
+  }
+
+  .sidebar-bottom-link {
+    margin-top: 16px;
+    padding-top: 14px;
   }
 
   /* Collapse Intro Strip to 1 Column */
@@ -1059,17 +1118,18 @@
   }
 }
 
-/* Small Mobile (max-width: 480px) */
+/* Small Mobile (max-width: 480px) — Keep Harian Metro horizontal row layout */
 @media (max-width: 480px) {
   .side-card {
-    flex-direction: column;
+    flex-direction: row;
+    gap: 12px;
   }
 
   .side-card__media {
-    width: 100%;
+    width: 100px;
   }
 
-  .side-frame {
-    aspect-ratio: 16 / 9;
+  .side-card__title {
+    font-size: 13.5px;
   }
 }
