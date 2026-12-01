@@ -1,0 +1,335 @@
+/* SumberPage.css */
+
+.sumber-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--cool-white);
+}
+
+/* Page Hero Shared Specs */
+.sumber-page .page-hero {
+  background: var(--navy);
+  color: #ffffff;
+  padding: 70px 7%;
+}
+
+.sumber-page .page-hero h1 {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: clamp(32px, 4vw, 50px);
+  font-weight: 800;
+  color: #ffffff;
+  margin: 10px 0 16px;
+  line-height: 1.25;
+}
+
+.sumber-page .page-hero .page-label {
+  color: var(--yellow);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  display: inline-block;
+}
+
+.sumber-page .page-hero p {
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 15px;
+  line-height: 1.8;
+  max-width: 580px;
+}
+
+/* Main Container */
+.sumber-main {
+  flex: 1;
+  width: 100%;
+  padding: 60px 7% 90px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 60px;
+}
+
+/* Section Header */
+.section-header {
+  margin-bottom: 28px;
+}
+
+.section-subtitle {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 800;
+  color: #9C6C00;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.section-header h2 {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: clamp(24px, 3vw, 30px);
+  font-weight: 800;
+  color: var(--navy);
+  margin-bottom: 8px;
+}
+
+.section-header p {
+  color: var(--muted);
+  font-size: 14.5px;
+  max-width: 600px;
+  line-height: 1.6;
+}
+
+/* Section 1: Agensi Grid (2 cols desktop, 1 col mobile) */
+.agencies-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 24px;
+}
+
+.agency-card {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 4px 15px rgba(16, 30, 56, 0.03);
+  transition: all 0.2s ease;
+}
+
+.agency-card:hover {
+  border-color: var(--navy);
+  transform: translateY(-3px);
+  box-shadow: 0 8px 24px rgba(16, 30, 56, 0.08);
+}
+
+.agency-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.agency-icon {
+  font-size: 32px;
+  line-height: 1;
+}
+
+.agency-acronym-badge {
+  background: var(--cool-white);
+  color: var(--navy);
+  font-weight: 800;
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  letter-spacing: 0.5px;
+}
+
+.agency-title {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--navy);
+  margin-bottom: 10px;
+  line-height: 1.35;
+}
+
+.agency-desc {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.65;
+  margin-bottom: 24px;
+  flex: 1;
+}
+
+.agency-card-footer {
+  margin-top: auto;
+}
+
+.agency-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--navy);
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 700;
+  padding: 10px 18px;
+  border-radius: 6px;
+  transition: all 0.2s ease;
+}
+
+.agency-link-btn:hover {
+  background: var(--navy-mid);
+  transform: translateX(3px);
+}
+
+/* Section 2: Institusi Grid */
+.institutions-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.institution-card {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  transition: border-color 0.2s ease;
+}
+
+.institution-card:hover {
+  border-color: #CBD5E1;
+}
+
+.institution-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.institution-icon {
+  font-size: 28px;
+}
+
+.institution-tag {
+  background: #EFF6FF;
+  color: #1D4ED8;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 4px;
+}
+
+.institution-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--navy);
+  margin-bottom: 8px;
+}
+
+.institution-details {
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+/* Section 3: Maklumat Berguna */
+.guides-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.guide-card {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px 28px;
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+}
+
+.guide-number {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--yellow-dark, #D4A017);
+  line-height: 1;
+  padding-top: 4px;
+}
+
+.guide-body {
+  flex: 1;
+}
+
+.guide-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--navy);
+  margin-bottom: 8px;
+}
+
+.guide-desc {
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.65;
+  margin-bottom: 10px;
+}
+
+.guide-note {
+  font-size: 12.5px;
+  color: #64748B;
+  background: var(--cool-white);
+  padding: 8px 12px;
+  border-radius: 6px;
+  border-left: 3px solid var(--yellow);
+}
+
+.guide-note strong {
+  color: var(--navy);
+}
+
+/* Section 4: Warning Box */
+.warning-section {
+  padding-top: 10px;
+}
+
+.sumber-warning-box {
+  background: #FFFBEB;
+  border: 1px solid #FCD34D;
+  border-left: 6px solid var(--yellow);
+  border-radius: 10px;
+  padding: 24px;
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+}
+
+.warning-icon {
+  font-size: 30px;
+  line-height: 1;
+}
+
+.warning-content h3 {
+  font-size: 16px;
+  font-weight: 700;
+  color: #92400E;
+  margin-bottom: 6px;
+}
+
+.warning-content p {
+  font-size: 14px;
+  color: #78350F;
+  line-height: 1.6;
+}
+
+/* Responsiveness (<760px collapse to 1-col) */
+@media (max-width: 760px) {
+  .sumber-main {
+    padding: 40px 5% 60px;
+    gap: 45px;
+  }
+
+  .agencies-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .guide-card {
+    flex-direction: column;
+    gap: 12px;
+    padding: 20px;
+  }
+
+  .sumber-warning-box {
+    flex-direction: column;
+    gap: 12px;
+  }
+}
