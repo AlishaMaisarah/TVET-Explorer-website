@@ -46,11 +46,11 @@ export default function Footer() {
                 KPM
               </a>
             </li>
-            <li>
+            {/*<li>
               <a href="https://www.myskills.gov.my" target="_blank" rel="noreferrer">
                 MySkills Portal
               </a>
-            </li>
+            </li>*/}
             <li>
               <a href="https://tvet.malaysia.gov.my" target="_blank" rel="noreferrer">
                 Portal TVET
