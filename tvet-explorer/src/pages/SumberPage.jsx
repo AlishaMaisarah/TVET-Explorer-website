@@ -54,39 +54,6 @@ export default function SumberPage() {
     },
   ];
 
-  const publicInstitutions = [
-    {
-      name: 'Kolej Vokasional (KV)',
-      details: '95+ buah institusi di seluruh Malaysia, di bawah kelolaan Kementerian Pendidikan Malaysia (KPM).',
-      tag: 'KPM',
-      icon: '🏫',
-    },
-    {
-      name: 'Institut Latihan Kemahiran Swasta (ILKS)',
-      details: 'Institusi latihan swasta bertauliah yang dilesenkan untuk menjalankan modul latihan berasaskan SKM.',
-      tag: 'Bertauliah JPK',
-      icon: '🏬',
-    },
-    {
-      name: 'Politeknik',
-      details: 'Institusi pengajian teknikal dan vokasional peringkat diploma di bawah Kementerian Pendidikan Malaysia / KPT.',
-      tag: 'KPM / KPT',
-      icon: '🏛️',
-    },
-    {
-      name: 'Institut Kemahiran Belia Negara (IKBN)',
-      details: 'Institusi kemahiran yang memfokuskan latihan teknikal belia di bawah Kementerian Belia dan Sukan (KBS).',
-      tag: 'KBS',
-      icon: '🏅',
-    },
-    {
-      name: 'GiatMARA',
-      details: 'Pusat latihan kemahiran akar umbi komuniti di seluruh daerah di bawah Majlis Amanah Rakyat (MARA).',
-      tag: 'MARA',
-      icon: '🛠️',
-    },
-  ];
-
   const usefulGuides = [
     {
       title: 'Cara Memohon ke Kolej Vokasional',
@@ -121,19 +88,19 @@ export default function SumberPage() {
       {/* Page Hero */}
       <div className="page-hero">
         <span className="page-label">SUMBER RUJUKAN</span>
-        <h1>Sumber Rujukan TVET</h1>
+        <h1>Sumber Rujukan & Panduan TVET</h1>
         <p>
-          Direktori pautan rasmi agensi kerajaan, profil institusi latihan awam, dan panduan penting berkaitan ekosistem TVET di Malaysia.
+          Direktori pautan rasmi agensi kerajaan dan panduan penting berkaitan ekosistem TVET di Malaysia.
         </p>
       </div>
 
       {/* Main Content */}
       <main className="sumber-main">
-        {/* Section 1: Agensi Kerajaan */}
+        {/* Section 1: Agensi Rasmi */}
         <section className="sumber-section">
           <div className="section-header">
             <span className="section-subtitle">PAUTAN RASMI</span>
-            <h2>Agensi Kerajaan</h2>
+            <h2>Portal & Agensi Rasmi</h2>
             <p>
               Portal dan agensi rasmi kerajaan yang bertanggungjawab dalam menyelaras latihan kemahiran dan dasar TVET negara.
             </p>
@@ -158,30 +125,6 @@ export default function SumberPage() {
                     Layari Laman Web →
                   </a>
                 </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Section 2: Institusi TVET Awam */}
-        <section className="sumber-section">
-          <div className="section-header">
-            <span className="section-subtitle">EKOSISTEM LATIHAN</span>
-            <h2>Institusi TVET Awam</h2>
-            <p>
-              Gambaran keseluruhan institusi dan rangkaian latihan kemahiran teknikal yang beroperasi di Malaysia.
-            </p>
-          </div>
-
-          <div className="institutions-grid">
-            {publicInstitutions.map((inst, index) => (
-              <div key={index} className="institution-card">
-                <div className="institution-card-header">
-                  <span className="institution-icon">{inst.icon}</span>
-                  <span className="institution-tag">{inst.tag}</span>
-                </div>
-                <h3 className="institution-title">{inst.name}</h3>
-                <p className="institution-details">{inst.details}</p>
               </div>
             ))}
           </div>
