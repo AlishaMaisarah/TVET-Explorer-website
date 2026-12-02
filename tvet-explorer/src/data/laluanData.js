@@ -66,7 +66,7 @@ export const kpmPathway = {
       name: "Diploma Vokasional Malaysia (DVM)",
       description:
         "Peringkat diploma yang memperkukuh penguasaan kemahiran teknikal, pengetahuan vokasional dan latihan praktikal termasuk pengalaman kerja melalui latihan industri.",
-      duration: "2 tahun 6 bulan (termasuk 5 bulan OJT)",
+      duration: "2 tahun 6 bulan (termasuk 6 bulan OJT)",
       entry:
         "Terbuka kepada lepasan SVM yang memenuhi syarat kelayakan dan kemasukan yang ditetapkan. Graduan yang menyempurnakan kesemua keperluan program akan dianugerahkan Diploma Vokasional Malaysia (DVM).",
     },

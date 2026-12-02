@@ -7,7 +7,7 @@ export default function SumberPage() {
     {
       acronym: 'JPK',
       name: 'Jabatan Pembangunan Kemahiran',
-      url: 'https://www.jpk.gov.my',
+      url: 'https://www.dsd.gov.my/en/',
       description:
         'Badan kerajaan bertanggungjawab ke atas pembangunan kemahiran dan pensijilan SKM di Malaysia.',
       icon: '🏛️',
@@ -20,20 +20,20 @@ export default function SumberPage() {
         'Kementerian yang menguruskan Kolej Vokasional dan pendidikan vokasional di Malaysia.',
       icon: '🎓',
     },
-    {
+    /*{
       acronym: 'MySkills',
       name: 'Portal MySkills (JPK)',
       url: 'https://www.myskills.gov.my',
       description:
         'Portal rasmi Jabatan Pembangunan Kemahiran untuk mencari kursus dan institusi latihan kemahiran.',
       icon: '🔍',
-    },
+    },*/
     {
       acronym: 'Portal TVET',
-      name: 'Portal Maklumat TVET Kebangsaan',
-      url: 'https://tvet.malaysia.gov.my',
+      name: 'TVET Madani',
+      url: 'https://www.tvet.gov.my/',
       description:
-        'Portal maklumat TVET kebangsaan Malaysia untuk penyelarasan dan rujukan ekosistem TVET.',
+        'Portal maklumat TVET Malaysia untuk penyelarasan dan rujukan ekosistem TVET.',
       icon: '🌐',
     },
     {
