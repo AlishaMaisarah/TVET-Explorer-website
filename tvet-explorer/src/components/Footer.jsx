@@ -37,7 +37,7 @@ export default function Footer() {
           <h4>Rujukan Rasmi</h4>
           <ul>
             <li>
-              <a href="https://www.jpk.gov.my" target="_blank" rel="noreferrer">
+              <a href="https://www.dsd.gov.my/en/" target="_blank" rel="noreferrer">
                 JPK
               </a>
             </li>
@@ -52,7 +52,7 @@ export default function Footer() {
               </a>
             </li>*/}
             <li>
-              <a href="https://tvet.malaysia.gov.my" target="_blank" rel="noreferrer">
+              <a href="https://www.tvet.gov.my/" target="_blank" rel="noreferrer">
                 Portal TVET
               </a>
             </li>
